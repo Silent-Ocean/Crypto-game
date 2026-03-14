@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Crypto Treasure Hunt</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#6a00ff,#ff0080,#ff7a00);
+color:white;
+text-align:center;
+}
+
+.screen{display:none;padding:20px;}
+.active{display:block;}
+
+h1{
+color:#ffd700;
+text-shadow:0 0 15px gold;
+}
+
+.balance{
+font-size:20px;
+margin:10px;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:10px;
+background:linear-gradient(45deg,#ff0080,#ff7a00);
+color:white;
+font-weight:bold;
+margin:8px;
+cursor:pointer;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,100px);
+gap:15px;
+justify-content:center;
+margin-top:20px;
+}
+
+.box{
+width:100px;
+height:100px;
+background:linear-gradient(145deg,#ffcc00,#ff0080);
+border-radius:15px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:30px;
+cursor:pointer;
+box-shadow:0 0 15px #ff00ff;
+}
+
+.task{
+background:#1b002e;
+padding:15px;
+border-radius:15px;
+margin:10px;
+}
+
+input,select{
+padding:10px;
+border-radius:8px;
+border:none;
+margin:8px;
+}
+
+.popup{
+background:#000000cc;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+display:none;
+align-items:center;
+justify-content:center;
+}
+
+.popupBox{
+background:#111;
+padding:25px;
+border-radius:15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="home" class="screen active">
+
+<h1>💎 Crypto Treasure Hunt</h1>
+
+<div class="balance">
+Coins: <span id="coins">0</span>
+</div>
+
+<div class="balance">
+Spins: <span id="spins">0</span>
+</div>
+
+<button onclick="watchAd()">📺 Watch Ad (+1 Spin)</button><br>
+
+<button onclick="dailyReward()">🎁 Daily Reward (+3 Spins)</button><br>
+
+<button onclick="startGame()">🎮 Play Game</button><br>
+
+<button onclick="show('tasks')">📋 Tasks</button><br>
+
+<button onclick="show('withdraw')">🏦 Withdraw</button>
+
+</div>
+
+<div id="tasks" class="screen">
+
+<h2>Join Channels & Earn Spins</h2>
+
+<div class="task">
+<p>@fartairdrop</p>
+<button onclick="join('https://t.me/fartairdrop')">JOIN</button>
+<button onclick="verify(0)">VERIFY +2 Spins</button>
+</div>
+
+<div class="task">
+<p>@wurvi</p>
+<button onclick="join('https://t.me/wurvi')">JOIN</button>
+<button onclick="verify(1)">VERIFY +2 Spins</button>
+</div>
+
+<div class="task">
+<p>@noqro</p>
+<button onclick="join('https://t.me/noqro')">JOIN</button>
+<button onclick="verify(2)">VERIFY +2 Spins</button>
+</div>
+
+<button onclick="show('home')">Back</button>
+
+</div>
+
+<div id="game" class="screen">
+
+<h2>Pick a Treasure Box</h2>
+
+<div class="grid" id="grid"></div>
+
+</div>
+
+<div id="withdraw" class="screen">
+
+<h2>Withdraw Coins</h2>
+
+<p>Minimum withdraw: 10000 coins</p>
+<p>Rate: 10000 coins = $0.1</p>
+
+<select id="method">
+<option>UPI</option>
+<option>USDT</option>
+<option>TON</option>
+<option>BNB</option>
+<option>ETH</option>
+<option>Telegram Views</option>
+</select>
+
+<br>
+
+<input id="withdrawCoins" type="number" placeholder="Enter coins" oninput="calculateValue()">
+
+<p id="usdValue">Value: $0</p>
+
+<input id="wallet" placeholder="Enter wallet / UPI">
+
+<br>
+
+<button onclick="submitWithdraw()">Submit</button><br>
+
+<button onclick="show('home')">Back</button>
+
+</div>
+
+<div class="popup" id="popup">
+<div class="popupBox">
+<h2 id="rewardText"></h2>
+<button onclick="closePopup()">Collect</button>
+</div>
+</div>
+
+<script>
+
+var BOT_TOKEN="YOUR_BOT_TOKEN";
+var ADMIN_CHAT_ID="YOUR_CHAT_ID";
+
+var coins=localStorage.getItem("coins")||0;
+var spins=localStorage.getItem("spins")||0;
+
+coins=parseInt(coins);
+spins=parseInt(spins);
+
+document.getElementById("coins").innerText=coins;
+document.getElementById("spins").innerText=spins;
+
+var tasks=[false,false,false];
+var rewards=[1000,500,400,300,250,200,150,120,100];
+
+function save(){
+localStorage.setItem("coins",coins);
+localStorage.setItem("spins",spins);
+}
+
+function show(id){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function join(link){
+window.open(link);
+}
+
+function verify(id){
+if(tasks[id]) return;
+spins+=2;
+tasks[id]=true;
+document.getElementById("spins").innerText=spins;
+save();
+}
+
+function watchAd(){
+alert("Ad watched");
+spins+=1;
+document.getElementById("spins").innerText=spins;
+save();
+}
+
+function dailyReward(){
+
+var last=localStorage.getItem("daily");
+var today=new Date().toDateString();
+
+if(last==today){
+alert("Already claimed today");
+return;
+}
+
+spins+=3;
+localStorage.setItem("daily",today);
+
+document.getElementById("spins").innerText=spins;
+
+save();
+
+}
+
+function startGame(){
+
+if(spins<=0){
+alert("No spins available");
+return;
+}
+
+spins--;
+document.getElementById("spins").innerText=spins;
+
+save();
+
+show("game");
+
+var grid=document.getElementById("grid");
+grid.innerHTML="";
+
+for(let i=0;i<9;i++){
+
+let value=rewards[Math.floor(Math.random()*rewards.length)];
+
+let box=document.createElement("div");
+box.className="box";
+box.innerHTML="📦";
+
+box.onclick=function(){
+
+coins+=value;
+
+document.getElementById("coins").innerText=coins;
+
+document.getElementById("rewardText").innerHTML="You won "+value+" coins";
+
+document.getElementById("popup").style.display="flex";
+
+save();
+
+};
+
+grid.appendChild(box);
+
+}
+
+}
+
+function closePopup(){
+document.getElementById("popup").style.display="none";
+show("home");
+}
+
+function calculateValue(){
+
+var c=document.getElementById("withdrawCoins").value;
+
+if(c==""){
+document.getElementById("usdValue").innerText="Value: $0";
+return;
+}
+
+var usd=(c*0.00001).toFixed(4);
+document.getElementById("usdValue").innerText="Value: $"+usd;
+
+}
+
+function submitWithdraw(){
+
+var withdrawCoins=document.getElementById("withdrawCoins").value;
+
+if(withdrawCoins<10000){
+alert("Minimum withdraw 10000 coins");
+return;
+}
+
+if(withdrawCoins>coins){
+alert("Not enough coins");
+return;
+}
+
+var method=document.getElementById("method").value;
+var wallet=document.getElementById("wallet").value;
+
+var usd=(withdrawCoins*0.00001).toFixed(4);
+
+var text="Withdraw Request\n\nCoins: "+withdrawCoins+"\nValue: $"+usd+"\nMethod: "+method+"\nWallet: "+wallet;
+
+fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+chat_id:ADMIN_CHAT_ID,
+text:text
+})
+
+});
+
+coins-=withdrawCoins;
+document.getElementById("coins").innerText=coins;
+save();
+
+alert("Withdraw request sent");
+
+}
+
+</script>
+
+</body>
+</html>
